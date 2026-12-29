@@ -548,6 +548,8 @@ script_data.restart = function()
   dt.gui.libs[MODULE].visible = true
   register_shortcuts()
 end
+-- for other scripts, e.g. to share one key with another panel
+script_data.next_group, script_data.previous_group = next_group, previous_group
 script_data.show = function() if built then dt.gui.libs[MODULE].visible = true end end
 
 return script_data
