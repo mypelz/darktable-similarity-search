@@ -15,27 +15,22 @@ The comparison uses the image model that is part of macOS (Apple Vision). Everyt
 
 ## Install
 
-### With the installer
-
-Download the `.pkg` file from the releases page, open it and follow the steps. Then restart darktable.
-
-It installs into `~/.config/darktable/lua/similarity-search` and adds one line to `~/.config/darktable/luarc`. Do not enable the script in darktable's script manager as well.
-
-### With git
-
 This needs Apple's Command Line Tools (`xcode-select --install`) to build the small helper.
 
 ```sh
-git clone <URL of this repository> ~/.config/darktable/lua/similarity-search
+mkdir -p ~/.config/darktable/lua
+git clone https://github.com/mypelz/darktable-similarity-search.git ~/.config/darktable/lua/similarity-search
 cd ~/.config/darktable/lua/similarity-search
 swiftc -O similarity_search.swift -o similarity_search
 ```
 
-Then either enable **similarity_search** in darktable's script manager, or add this line to `~/.config/darktable/luarc`, and restart darktable:
+Then add this line to `~/.config/darktable/luarc` (create the file if it does not exist) and restart darktable:
 
 ```lua
 require "similarity-search/similarity_search"
 ```
+
+Or enable **similarity_search** in darktable's script manager instead. Do not do both.
 
 To update, run `git pull` and the `swiftc` line again.
 
@@ -54,7 +49,7 @@ The panel **similarity search** is on the right side of the lighttable.
 
 For **more like this**, select one photo and press the button. The first search reads every photo of the library and can take several minutes; later searches take seconds.
 
-You can assign shortcuts to next group, previous group and more like this.
+No keys are assigned by default. In darktable's shortcut settings you can assign some to *similarity search: next group*, *previous group* and *more like this*.
 
 ## Settings
 
@@ -93,7 +88,7 @@ Two files are kept in `~/.config/darktable`. Both are safe to delete:
 
 `./test.sh` builds the helper and checks it with system icons.
 
-`installer/build.sh 0.1.0` builds the installer package in `dist/`. For a package that others can open without a warning, it needs a paid Apple Developer account:
+`installer/build.sh 0.1.0` builds an installer package in `dist/`. No package is published yet. For a package that others can open without a warning, it needs a paid Apple Developer account:
 
 1. Create the certificates *Developer ID Application* and *Developer ID Installer* (Xcode → Settings → Accounts → Manage Certificates).
 2. Store the login for Apple's notary service once: `xcrun notarytool store-credentials similarity-search`
