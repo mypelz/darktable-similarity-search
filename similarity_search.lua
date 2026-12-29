@@ -141,20 +141,30 @@ local function capture_time(img)
   return t and t + s % 1, string.format("%s:%s:%s %s:%s:%02d", y, m, d, H, M, math.floor(s))
 end
 
+-- shows the next picture of a spinner; called again and again while the photo list is read
+local SPINNER, turn = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }, 0
+local function spin(count)
+  turn = turn % #SPINNER + 1
+  info.text = (count and string.format(_("reading %d photos"), count) or _("reading photo list")) .. "  " .. SPINNER[turn]
+end
+
 -- All photos shown. Walking dt.collection takes 16 s for 4500 photos, reading a selection is immediate.
+-- For 17000 photos it takes 4 s, in one call during which the spinner cannot turn.
 local function shown()
-  local images = {}
+  local count = #dt.collection
   dt.gui.selection {}
   dt.gui.action("lib/select/select all", "", "", 1.0)
-  for _ = 1, 150 do  -- the action runs in the background: wait up to 3 s
+  for i = 1, 150 do  -- the action runs in the background: wait up to 3 s
     dt.control.sleep(20)
-    images = dt.gui.selection()
-    if #images == #dt.collection then break end
+    if i % 4 == 1 then spin(count) end
+    local images = dt.gui.selection {}  -- returns the old selection and clears it, in one call
+    if #images == count then return images end
   end
-  dt.gui.selection {}
-  if #images == #dt.collection then return images end
-  images = {}
-  for _, img in ipairs(dt.collection) do images[#images + 1] = img end
+  local images = {}
+  for i, img in ipairs(dt.collection) do
+    images[#images + 1] = img
+    if i % 25 == 0 then spin(count) end
+  end
   return images
 end
 
@@ -211,7 +221,9 @@ end
 -- Groups of similar photos. Rejected photos are left out; a RAW+JPG pair or a second version is one photo.
 local function scan(job)
   local photos, by_key = {}, {}
-  for _, img in ipairs(shown()) do
+  local images = shown()
+  for i, img in ipairs(images) do
+    if i % 400 == 0 then spin(#images) end
     local t, text = capture_time(img)
     if t and img.rating >= 0 and in_root(img.path) then
       local name = img.filename
@@ -336,7 +348,7 @@ local function run(name, action)
   update_buttons()
   save_settings()
   local before = info.text
-  info.text = _("reading photo list ...")
+  spin()
   local job = dt.gui.create_job(name, true)
   local ok, a, b = pcall(action, job)
   job.valid = false
