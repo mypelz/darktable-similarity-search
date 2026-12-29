@@ -1,0 +1,8 @@
+#!/bin/sh
+# Makes darktable load the panel at startup; other lines of luarc stay as they are
+set -e
+cd "$HOME/.config/darktable"
+grep -qs '^lua/script_manager/similarity-search/similarity_search=TRUE' darktablerc && exit 0  # script manager loads it
+grep -qsE '^[[:space:]]*require.*similarity-search/similarity_search' luarc && exit 0
+if [ -s luarc ] && [ -n "$(tail -c 1 luarc)" ]; then echo >> luarc; fi
+echo 'require "similarity-search/similarity_search"' >> luarc

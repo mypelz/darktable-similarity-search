@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>darktable similarity search</title>
+  <welcome file="welcome.html"/>
+  <license file="LICENSE"/>
+  <conclusion file="conclusion.html"/>
+  <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+  <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+  <volume-check><allowed-os-versions><os-version min="14.0"/></allowed-os-versions></volume-check>
+  <choices-outline><line choice="default"/></choices-outline>
+  <choice id="default"><pkg-ref id="io.github.darktable-similarity-search"/></choice>
+  <pkg-ref id="io.github.darktable-similarity-search">component.pkg</pkg-ref>
+</installer-gui-script>

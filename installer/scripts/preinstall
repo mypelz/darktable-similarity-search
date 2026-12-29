@@ -1,0 +1,3 @@
+#!/bin/sh
+# A link means a developer's own checkout: never write into it
+[ ! -L "$HOME/.config/darktable/lua/similarity-search" ]

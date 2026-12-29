@@ -73,8 +73,6 @@ local HELPER_ERRORS = {
   [6] = _("macOS 14 or later is needed"),
 }
 
-dt.preferences.register(MODULE, "folder", "string", _("similarity search: only below this folder"),
-  _("full path; leave empty to compare the whole library"), "")
 dt.preferences.register(MODULE, "threshold", "float", _("similarity search: find similar, largest difference"),
   _("0.2 = nearly identical, 0.3 = same scene"), 0.3, 0.05, 1.0, 0.05)
 dt.preferences.register(MODULE, "minutes", "integer", _("similarity search: find similar, minutes"),
@@ -83,12 +81,19 @@ dt.preferences.register(MODULE, "like_threshold", "float", _("similarity search:
   _("higher values show photos that are less similar"), 0.6, 0.05, 1.5, 0.05)
 
 local groups, pos, origin, busy = {}, 1, nil, false  -- origin: collection rules that were active before the first group
-local label = dt.new_widget("label") { label = _("open a folder, then press find similar,\nor select a photo and press more like this") }
+local label = dt.new_widget("label") {}
 local like_origin, like_label  -- collection rules and panel text from before "more like this"
 
+-- the folder chosen in the panel; "" = whole library
 local function root()
-  return (dt.preferences.read(MODULE, "folder", "string"):gsub("/+$", ""))
+  return ((dt.preferences.read(MODULE, "folder", "string") or ""):gsub("/+$", ""))
 end
+
+local function show_help()
+  label.label = (root() == "" and _("searches the whole library;\nto limit it, choose a folder below") or _("searches only in ") .. root():match("[^/]*$"))
+    .. "\n\n" .. _("open a folder and press find similar,\nor select a photo and press\nmore like this")
+end
+show_help()
 
 local function in_root(folder)
   local r = root()
@@ -161,8 +166,11 @@ local function compare(job, input, count, threshold, photo)
     local p = io.open(progress)
     local done = p and p:seek("end") or 0
     if p then p:close() end
-    job.percent = math.min(1, done / count)
-    label.label = string.format(_("comparing photos: %d %%\n%d of %d"), math.floor(100 * done / count), done, count)
+    local part = math.min(1, done / count)
+    job.percent = part
+    local bar = math.floor(20 * part)
+    label.label = string.format(_("comparing photos: %d %%"), math.floor(100 * part)) .. "\n"
+      .. ("█"):rep(bar) .. ("░"):rep(20 - bar) .. "\n" .. string.format(_("%d of %d"), done, count)
     local s = io.open(status)
     rc = s and s:read("n")
     if s then s:close() end
@@ -277,6 +285,7 @@ local function run(name, action)
   f:close()
   busy = true
   local before = label.label
+  label.label = _("reading photo list ...")
   local job = dt.gui.create_job(name, true)
   local ok, a, b = pcall(action, job)
   job.valid = false
@@ -325,7 +334,7 @@ local function like_this()
       paths[#paths + 1] = line:match("^[^\t]*")
       listed = listed or paths[#paths] == photo
     end
-    if #paths == 0 then error(_("no photos to compare; check the folder in the preferences"), 0) end
+    if #paths == 0 then error(_("no photos to compare; check the photo folder in the panel"), 0) end
     if not listed then  -- a rejected photo or the JPG of a pair can be searched for too
       paths[#paths + 1] = photo
       local f = assert(io.open(input, "a")); f:write(photo, "\t0\n"); f:close()
@@ -366,7 +375,13 @@ local function back()
     label.label, like_origin = like_label, nil
   elseif origin then
     dt.gui.libs.collect.filter(origin)
+    show_help()
   end
+end
+
+local function set_folder(path)
+  dt.preferences.write(MODULE, "folder", "string", path)
+  if not busy then show_help() end
 end
 
 local function button(text, action)
@@ -380,7 +395,13 @@ dt.register_lib(MODULE, _("similarity search"), true, false,
     button(_("next group"), next_group),
     button(_("previous group"), previous_group),
     button(_("more like this"), like_this),
-    button(_("back to all photos"), back) })
+    button(_("back to all photos"), back),
+    dt.new_widget("section_label") { label = _("settings") },
+    dt.new_widget("file_chooser_button") { title = _("choose your photo folder"), is_directory = true, value = root(),
+      tooltip = _("only photos below this folder are compared"),
+      changed_callback = function(self) if self.value and self.value ~= "" then set_folder(self.value) end end },
+    button(_("use whole library"), function() set_folder("") end),
+    button(_("preferences"), function() dt.gui.action("global/preferences", "", "", 1.0) end) })
 
 local function register_shortcuts()
   dt.register_event(MODULE .. "_next", "shortcut", next_group, _("similarity search: next group"))
