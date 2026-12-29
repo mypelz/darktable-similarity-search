@@ -49,24 +49,25 @@ The panel **similarity search** is on the right side of the lighttable.
 
 1. Once: under **settings** in the panel, choose your photo folder. Without a choice, the whole library is compared.
 2. Open a folder and press **find similar**. The first group is shown.
-3. Rate or reject as usual, then press **next group**. A group you passed with *next* is not shown again.
+3. Rate or reject as usual, then press **next**. A group you passed with *next* is not shown again.
 4. **back to all photos** restores the collection you started from.
 
 For **more like this**, select one photo and press the button. The first search reads every photo of the library and can take several minutes; later searches take seconds.
 
 You can assign shortcuts to next group, previous group and more like this.
 
-## Preferences
+## Settings
 
-The **preferences** button opens darktable's preferences. The values are under *lua options*:
+Press **settings** in the panel to open or close them.
 
-| Preference | Default | Meaning |
+| Setting | Default | Meaning |
 |---|---|---|
-| find similar, largest difference | 0.3 | 0.2 = nearly identical, 0.3 = same scene |
-| find similar, minutes | 10 | Longest time between the first and last photo of a group |
-| more like this, largest difference | 0.6 | Higher values show photos that are less similar |
+| photo folder | whole library | Only photos below this folder are compared |
+| find similar: difference | 0.30 | Largest difference within a group. 0.2 = nearly identical, 0.3 = same scene |
+| find similar: minutes | 10 | Longest time between the first and last photo of a group |
+| more like this: difference | 0.60 | Higher values show photos that are less similar |
 
-The defaults were tuned on one photo library. Yours may need other values.
+The values are saved when you start a search or close the settings. The defaults were tuned on one photo library, yours may need other values.
 
 ## Good to know
 
