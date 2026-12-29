@@ -76,16 +76,18 @@ local HELPER_ERRORS = {
 -- A setting shown as slider. Lua sliders report no changes, so the values are saved before each search.
 local function setting(key, kind, default, text, tooltip, low, high, digits)
   local saved = dt.preferences.read(MODULE, key, kind)
-  return { key = key, kind = kind, slider = dt.new_widget("slider") { label = text, tooltip = tooltip,
-    hard_min = low, hard_max = high, soft_min = low, soft_max = high, step = 10 ^ -digits, digits = digits,
-    value = saved and saved > 0 and saved or default } }
+  local slider = dt.new_widget("slider") { label = text, tooltip = tooltip }
+  -- one by one: a table is applied in random order, and a range set after the value resets the value
+  slider.hard_min = low
+  slider.hard_max = high
+  slider.soft_min = low
+  slider.soft_max = high
+  slider.digits = digits
+  slider.step = 10 ^ -digits
+  slider.value = saved and saved > 0 and saved or default
+  return { key = key, kind = kind, slider = slider }
 end
-local threshold = setting("threshold", "float", 0.3, _("find similar: difference"),
-  _("largest difference within a group: 0.2 = nearly identical, 0.3 = same scene"), 0.05, 1, 2)
-local minutes = setting("minutes", "integer", 10, _("find similar: minutes"),
-  _("longest time between the first and the last photo of a group"), 1, 120, 0)
-local like_threshold = setting("like_threshold", "float", 0.6, _("more like this: difference"),
-  _("higher values show photos that are less similar"), 0.05, 1.5, 2)
+local threshold, minutes, like_threshold, label  -- created in build
 
 local function value(s)
   local v = s.slider.value
@@ -97,7 +99,6 @@ local function save_settings()
 end
 
 local groups, pos, origin, busy = {}, 1, nil, false  -- origin: collection rules that were active before the first group
-local label = dt.new_widget("label") {}
 local like_origin, like_label  -- collection rules and panel text from before "more like this"
 local filtered, in_group = false, false  -- the panel's own filter is active; it was when "more like this" started
 local buttons = {}
@@ -120,7 +121,6 @@ local function show_help()
   label.label = (root() == "" and _("searches the whole library;\nto limit it, choose a folder in settings") or _("searches only in ") .. root():match("[^/]*$"))
     .. "\n\n" .. _("open a folder and press find similar,\nor select a photo and press\nmore like this")
 end
-show_help()
 
 local function in_root(folder)
   local r = root()
@@ -457,59 +457,85 @@ local function row(...)
   return dt.new_widget("box") { orientation = "horizontal", ... }
 end
 
-buttons.find = button(_("find similar"), find_similar, _("group the photos shown that look alike"))
-buttons.like = button(_("more like this"), like_this, _("show the photos of the library that look most like the selected one"))
-buttons.previous = button("◀ " .. _("previous"), previous_group, _("previous group"))
-buttons.next = button(_("next") .. " ▶", next_group, _("next group; the current group is not shown again in later searches"))
-buttons.back = button(_("back to all photos"), back)
-
-local chooser = dt.new_widget("file_chooser_button") { title = _("choose your photo folder"), is_directory = true,
-  value = root() == "" and "/" or root(), tooltip = _("only photos below this folder are compared"),
-  changed_callback = function(self) if self.value then set_folder(self.value) end end }
-local settings = dt.new_widget("box") { orientation = "vertical",
-  dt.new_widget("label") { label = _("photo folder"), halign = "start" },
-  chooser,
-  button(_("use whole library"), function() chooser.value = "/"; set_folder("/") end),
-  threshold.slider, minutes.slider, like_threshold.slider }
-
-local toggle
-local function open_settings(open)
-  settings.visible = open
-  toggle.label = (open and "▾ " or "▸ ") .. _("settings")
-end
-toggle = button("", function()
-  save_settings()
-  open_settings(not settings.visible)
-end)
-toggle.halign = "start"
-
-dt.register_lib(MODULE, _("similarity search"), true, false,
-  { [dt.gui.views.lighttable] = { "DT_UI_CONTAINER_PANEL_RIGHT_CENTER", 100 } },
-  dt.new_widget("box") { orientation = "vertical", label,
-    row(buttons.find, buttons.like),
-    row(buttons.previous, buttons.next),
-    buttons.back, toggle, settings })
-update_buttons()
--- open until a folder was chosen, which leads new users to that choice
-open_settings((dt.preferences.read(MODULE, "folder", "string") or "") == "")
-
 local function register_shortcuts()
   dt.register_event(MODULE .. "_next", "shortcut", next_group, _("similarity search: next group"))
   dt.register_event(MODULE .. "_previous", "shortcut", previous_group, _("similarity search: previous group"))
   dt.register_event(MODULE .. "_like", "shortcut", like_this, _("similarity search: more like this"))
 end
-register_shortcuts()
+local function build()
+  label = dt.new_widget("label") {}
+  show_help()
+  threshold = setting("threshold", "float", 0.3, _("find similar: difference"),
+    _("largest difference within a group: 0.2 = nearly identical, 0.3 = same scene"), 0.05, 1, 2)
+  minutes = setting("minutes", "integer", 10, _("find similar: minutes"),
+    _("longest time between the first and the last photo of a group"), 1, 120, 0)
+  like_threshold = setting("like_threshold", "float", 0.6, _("more like this: difference"),
+    _("higher values show photos that are less similar"), 0.05, 1.5, 2)
+
+  buttons.find = button(_("find similar"), find_similar, _("group the photos shown that look alike"))
+  buttons.like = button(_("more like this"), like_this, _("show the photos of the library that look most like the selected one"))
+  buttons.previous = button("◀ " .. _("previous"), previous_group, _("previous group"))
+  buttons.next = button(_("next") .. " ▶", next_group, _("next group; the current group is not shown again in later searches"))
+  buttons.back = button(_("back to all photos"), back)
+
+  local chooser = dt.new_widget("file_chooser_button") { title = _("choose your photo folder"), is_directory = true,
+    value = root() == "" and "/" or root(), tooltip = _("only photos below this folder are compared"),
+    changed_callback = function(self) if self.value then set_folder(self.value) end end }
+  local settings = dt.new_widget("box") { orientation = "vertical",
+    dt.new_widget("label") { label = _("photo folder"), halign = "start" },
+    chooser,
+    button(_("use whole library"), function() chooser.value = "/"; set_folder("/") end),
+    threshold.slider, minutes.slider, like_threshold.slider }
+
+  local toggle
+  local function open_settings(open)
+    settings.visible = open
+    toggle.label = (open and "▾ " or "▸ ") .. _("settings")
+  end
+  toggle = button("", function()
+    save_settings()
+    open_settings(not settings.visible)
+  end)
+  toggle.halign = "start"
+
+  dt.register_lib(MODULE, _("similarity search"), true, false,
+    { [dt.gui.views.lighttable] = { "DT_UI_CONTAINER_PANEL_RIGHT_CENTER", 100 } },
+    dt.new_widget("box") { orientation = "vertical", label,
+      row(buttons.find, buttons.like),
+      row(buttons.previous, buttons.next),
+      buttons.back, toggle, settings })
+  update_buttons()
+  -- open until a folder was chosen, which leads new users to that choice
+  open_settings((dt.preferences.read(MODULE, "folder", "string") or "") == "")
+  register_shortcuts()
+end
+
+-- While darktable starts, Lua creates widgets on a second thread at the same time as darktable builds its window,
+-- which can crash it (seen with the folder button). So wait for the first view, then until the main loop runs.
+-- ponytail: Lua cannot ask whether the main loop runs, hence the fixed 2 s
+local wanted, built = true, false
+if dt.configuration.has_gui then
+  dt.control.dispatch(function()
+    while not dt.gui.current_view() do dt.control.sleep(200) end
+    dt.control.sleep(2000)
+    if wanted then build(); built = true end
+  end)
+end
 
 -- darktable cannot remove a panel, script manager hides and shows it instead
 script_data.destroy_method = "hide"
 script_data.destroy = function()
+  wanted = false
+  if not built then return end
   dt.gui.libs[MODULE].visible = false
   for _, name in ipairs { "_next", "_previous", "_like" } do dt.destroy_event(MODULE .. name, "shortcut") end
 end
 script_data.restart = function()
+  wanted = true
+  if not built then build(); built = true; return end
   dt.gui.libs[MODULE].visible = true
   register_shortcuts()
 end
-script_data.show = function() dt.gui.libs[MODULE].visible = true end
+script_data.show = function() if built then dt.gui.libs[MODULE].visible = true end end
 
 return script_data
