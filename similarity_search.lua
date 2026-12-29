@@ -119,7 +119,7 @@ end
 
 local function show_help()
   info.text = (root() == "" and _("searches the whole library; to limit it, choose a folder in settings") or _("searches only in ") .. root())
-    .. "\n\n" .. _("open a folder and press find similar, or select a photo and press more like this")
+    .. "\n\n" .. _("open a folder and press “find similar”, or select a photo and press “more like this”")
 end
 
 local function in_root(folder)
@@ -322,7 +322,7 @@ local function check_filter()
 end
 
 local function show(i)
-  if #groups == 0 then dt.print(_("nothing yet: open a folder, then press find similar")); return end
+  if #groups == 0 then dt.print(_("nothing yet: open a folder, then press “find similar”")); return end
   pos = math.max(1, math.min(#groups, i))
   like_origin = nil
   local g = groups[pos]
