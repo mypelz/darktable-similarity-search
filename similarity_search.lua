@@ -87,7 +87,7 @@ local function setting(key, kind, default, text, tooltip, low, high, digits)
   slider.value = saved and saved > 0 and saved or default
   return { key = key, kind = kind, slider = slider }
 end
-local threshold, minutes, like_threshold, label  -- created in build
+local threshold, minutes, like_threshold, info  -- created in build
 
 local function value(s)
   local v = s.slider.value
@@ -118,8 +118,8 @@ local function root()
 end
 
 local function show_help()
-  label.label = (root() == "" and _("searches the whole library;\nto limit it, choose a folder in settings") or _("searches only in ") .. root():match("[^/]*$"))
-    .. "\n\n" .. _("open a folder and press find similar,\nor select a photo and press\nmore like this")
+  info.text = (root() == "" and _("searches the whole library; to limit it, choose a folder in settings") or _("searches only in ") .. root())
+    .. "\n\n" .. _("open a folder and press find similar, or select a photo and press more like this")
 end
 
 local function in_root(folder)
@@ -195,7 +195,7 @@ local function compare(job, input, count, threshold, photo)
     if p then p:close() end
     local part = math.min(1, done / count)
     job.percent = part
-    label.label = string.format(_("comparing photos: %d %%"), math.floor(100 * part)) .. "\n"
+    info.text = string.format(_("comparing photos: %d %%"), math.floor(100 * part)) .. "\n"
       .. ("-"):rep(math.floor(40 * part)) .. "\n" .. string.format(_("%d of %d"), done, count)
     local s = io.open(status)
     rc = s and s:read("n")
@@ -320,7 +320,7 @@ local function show(i)
   set_filter(rules)
   -- keep nothing selected: a key pressed over a selected image would rate the whole selection
   dt.gui.selection {}
-  label.label = string.format(_("group %d of %d: %d photos"), pos, #groups, g.count)
+  info.text = string.format(_("group %d of %d: %d photos"), pos, #groups, g.count)
     .. "\n" .. g.folder:match("[^/]*/?[^/]*$") .. "\n" .. g.from .. note
   filtered = true
   update_buttons()
@@ -335,14 +335,14 @@ local function run(name, action)
   busy = true
   update_buttons()
   save_settings()
-  local before = label.label
-  label.label = _("reading photo list ...")
+  local before = info.text
+  info.text = _("reading photo list ...")
   local job = dt.gui.create_job(name, true)
   local ok, a, b = pcall(action, job)
   job.valid = false
   busy = false
   update_buttons()
-  label.label = before
+  info.text = before
   if not ok then dt.print(name .. ": " .. tostring(a)); dt.print_error(tostring(a)); return end
   return a, b
 end
@@ -378,7 +378,7 @@ end
 local function like_this()
   local img = dt.gui.selection()[1] or dt.gui.hovered
   if not img then dt.print(_("select a photo first")); return end
-  local photo, before = img.path .. "/" .. img.filename, label.label
+  local photo, before = img.path .. "/" .. img.filename, info.text
   local rules, text = run(_("more like this"), function(job)
     local input = os.tmpname()
     local folder = "'" .. root():gsub("'", "''") .. "'"
@@ -406,7 +406,7 @@ local function like_this()
     add(photo)
     for _, line in ipairs(lines) do add(paths[tonumber(line:match("^%d+"))]) end
     local r, note = photo_rules(list)
-    return r, string.format(_("%d photos like %s\nin %d folders"), #lines, img.filename, #list) .. note
+    return r, string.format(_("%d photos like %s\nin %d folder(s)"), #lines, img.filename, #list) .. note
   end)
   if rules == false then dt.print(_("no similar photos found")) end
   if not rules then return end
@@ -414,7 +414,7 @@ local function like_this()
   if not like_origin then like_origin, like_label, in_group = dt.gui.libs.collect.filter(), before, filtered end
   set_filter(rules)
   dt.gui.selection {}
-  label.label = text
+  info.text = text
   filtered = true
   update_buttons()
 end
@@ -433,7 +433,7 @@ end
 local function back()
   if like_origin then
     set_filter(like_origin)
-    label.label, like_origin = like_label, nil
+    info.text, like_origin = like_label, nil
     filtered = in_group
     if not in_group then show_help() end
   elseif origin then
@@ -463,7 +463,7 @@ local function register_shortcuts()
   dt.register_event(MODULE .. "_like", "shortcut", like_this, _("similarity search: more like this"))
 end
 local function build()
-  label = dt.new_widget("label") {}
+  info = dt.new_widget("text_view") { editable = false }  -- unlike a label, it wraps and is left-aligned
   show_help()
   threshold = setting("threshold", "float", 0.3, _("find similar: difference"),
     _("largest difference within a group: 0.2 = nearly identical, 0.3 = same scene"), 0.05, 1, 2)
@@ -500,7 +500,7 @@ local function build()
 
   dt.register_lib(MODULE, _("similarity search"), true, false,
     { [dt.gui.views.lighttable] = { "DT_UI_CONTAINER_PANEL_RIGHT_CENTER", 100 } },
-    dt.new_widget("box") { orientation = "vertical", label,
+    dt.new_widget("box") { orientation = "vertical", info,
       row(buttons.find, buttons.like),
       row(buttons.previous, buttons.next),
       buttons.back, toggle, settings })
