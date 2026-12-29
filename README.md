@@ -5,6 +5,8 @@ A lighttable panel for [darktable](https://www.darktable.org/) on the Mac that f
 - **find similar** groups the photos shown that look alike and were taken close together, and steps you through the groups. Useful for culling.
 - **more like this** shows the photos of your whole library that look most like the selected one.
 
+![A group of four similar photos in the lighttable, with the similarity search panel on the right](screenshot.png)
+
 The script only filters the collection. It never changes photos, ratings or tags.
 The comparison uses the image model that is part of macOS (Apple Vision). Everything runs on your Mac: no upload, no Python, no model download.
 
